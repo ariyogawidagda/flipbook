@@ -7,6 +7,7 @@ import React, {
   useCallback,
   forwardRef,
 } from "react";
+
 import { Document, Page, pdfjs } from "react-pdf";
 import HTMLFlipBook from "react-pageflip";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
@@ -14,11 +15,9 @@ import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 // WAJIB: setup worker
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
-/*
-|--------------------------------------------------------------------------
-| Flip Page Component
-|--------------------------------------------------------------------------
-*/
+/* -------------------------------------------------------------------------- */
+/* Flip Page Component */
+/* -------------------------------------------------------------------------- */
 
 const FlipPage = forwardRef(
   ({ pageNumber, width, height, isCover, isMobile }, ref) => {
@@ -48,22 +47,23 @@ const FlipPage = forwardRef(
             }
           />
 
-          {/* Realistic Spine Effect (Divider only in the middle) */}
+          {/* Spine effect */}
           {!isMobile && (
             <>
-              {/* Spine Shadow Gradient */}
+              {/* Shadow */}
               <div
-                className={`absolute top-0 bottom-0 w-10 pointer-events-none z-10
-                ${
+                className={`absolute top-0 bottom-0 w-10 pointer-events-none z-10 ${
                   isLeftPage
                     ? "right-0 bg-gradient-to-l from-black/15 to-transparent"
                     : "left-0 bg-gradient-to-r from-black/15 to-transparent"
                 }`}
               />
-              {/* Spine Crease Line */}
+
+              {/* Crease line */}
               <div
-                className={`absolute top-0 bottom-0 w-[1px] pointer-events-none z-20 bg-black/10
-                ${isLeftPage ? "right-0" : "left-0"}`}
+                className={`absolute top-0 bottom-0 w-[1px] pointer-events-none z-20 bg-black/10 ${
+                  isLeftPage ? "right-0" : "left-0"
+                }`}
               />
             </>
           )}
@@ -75,11 +75,9 @@ const FlipPage = forwardRef(
 
 FlipPage.displayName = "FlipPage";
 
-/*
-|--------------------------------------------------------------------------
-| Main Component
-|--------------------------------------------------------------------------
-*/
+/* -------------------------------------------------------------------------- */
+/* Main Component */
+/* -------------------------------------------------------------------------- */
 
 export default function PdfFlipbook({ pdfUrl }) {
   const [numPages, setNumPages] = useState(0);
@@ -91,23 +89,13 @@ export default function PdfFlipbook({ pdfUrl }) {
   const containerRef = useRef(null);
   const bookRef = useRef(null);
 
-  /*
-  |--------------------------------------------------------------------------
-  | Load PDF
-  |--------------------------------------------------------------------------
-  */
-
+  /* Load PDF */
   const onDocumentLoadSuccess = ({ numPages }) => {
     setNumPages(numPages);
     setLoading(false);
   };
 
-  /*
-  |--------------------------------------------------------------------------
-  | Responsive Size Calculation
-  |--------------------------------------------------------------------------
-  */
-
+  /* Responsive size */
   useEffect(() => {
     const updateSize = () => {
       if (!containerRef.current) return;
@@ -127,8 +115,8 @@ export default function PdfFlipbook({ pdfUrl }) {
         pageWidth = containerWidth - 32;
         pageHeight = pageWidth * aspectRatio;
 
-        if (pageHeight > window.innerHeight * 1) {
-          pageHeight = window.innerHeight * 1;
+        if (pageHeight > window.innerHeight) {
+          pageHeight = window.innerHeight;
           pageWidth = pageHeight / aspectRatio;
         }
       } else {
@@ -156,22 +144,12 @@ export default function PdfFlipbook({ pdfUrl }) {
     return () => window.removeEventListener("resize", updateSize);
   }, []);
 
-  /*
-  |--------------------------------------------------------------------------
-  | Flip Event
-  |--------------------------------------------------------------------------
-  */
-
+  /* Flip event */
   const onFlip = useCallback((e) => {
     setCurrentPage(e.data);
   }, []);
 
-  /*
-  |--------------------------------------------------------------------------
-  | Navigation
-  |--------------------------------------------------------------------------
-  */
-
+  /* Navigation */
   const nextPage = () => {
     bookRef.current?.pageFlip()?.flipNext();
   };
@@ -180,16 +158,11 @@ export default function PdfFlipbook({ pdfUrl }) {
     bookRef.current?.pageFlip()?.flipPrev();
   };
 
-  /*
-  |--------------------------------------------------------------------------
-  | Render
-  |--------------------------------------------------------------------------
-  */
-
+  /* Render */
   return (
     <div
       ref={containerRef}
-      className="w-full flex flex-col items-center justify-center py-10 "
+      className="w-full flex flex-col items-center justify-center py-10"
     >
       {/* Loading */}
       {loading && (
@@ -199,7 +172,7 @@ export default function PdfFlipbook({ pdfUrl }) {
         </div>
       )}
 
-      {/* PDF Document */}
+      {/* Document */}
       <Document file={pdfUrl} onLoadSuccess={onDocumentLoadSuccess}>
         {pageSize.width > 0 && numPages > 0 && (
           <div
@@ -229,7 +202,6 @@ export default function PdfFlipbook({ pdfUrl }) {
               flippingTime={800}
               mobileScrollSupport={true}
               onFlip={onFlip}
-              className=""
             >
               {Array.from({ length: numPages }, (_, index) => (
                 <FlipPage
@@ -269,7 +241,7 @@ export default function PdfFlipbook({ pdfUrl }) {
         </div>
       )}
 
-      {/* Fix perspective */}
+      {/* Perspective fix */}
       <style jsx global>{`
         .stf__parent {
           perspective: 2000px;
