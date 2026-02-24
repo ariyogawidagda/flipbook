@@ -17,7 +17,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-slate-50 py-12 px-4 flex flex-col items-center">
-      <section className="w-full">
+      <section className="w-full overflow-hidden">
         <PdfFlipbook pdfUrl={samplePdf} />
       </section>
     </main>
