@@ -201,37 +201,47 @@ export default function PdfFlipbook({ pdfUrl }) {
       {/* PDF Document */}
       <Document file={pdfUrl} onLoadSuccess={onDocumentLoadSuccess}>
         {pageSize.width > 0 && numPages > 0 && (
-          <HTMLFlipBook
-            key={isMobile ? "mobile" : "desktop"}
-            ref={bookRef}
-            width={pageSize.width}
-            height={pageSize.height}
-            size="fixed"
-            minWidth={pageSize.width}
-            maxWidth={pageSize.width}
-            minHeight={pageSize.height}
-            maxHeight={pageSize.height}
-            showCover={true}
-            usePortrait={isMobile}
-            startPage={0}
-            drawShadow={true}
-            maxShadowOpacity={0.5}
-            flippingTime={800}
-            mobileScrollSupport={true}
-            onFlip={onFlip}
-            className="shadow-xl"
+          <div
+            className="transition-transform duration-500 ease-in-out"
+            style={{
+              transform:
+                !isMobile && currentPage === 0
+                  ? `translateX(-${pageSize.width / 2}px)`
+                  : "translateX(0)",
+            }}
           >
-            {Array.from({ length: numPages }, (_, index) => (
-              <FlipPage
-                key={index}
-                pageNumber={index + 1}
-                width={pageSize.width}
-                height={pageSize.height}
-                isCover={index === 0}
-                isMobile={isMobile}
-              />
-            ))}
-          </HTMLFlipBook>
+            <HTMLFlipBook
+              key={isMobile ? "mobile" : "desktop"}
+              ref={bookRef}
+              width={pageSize.width}
+              height={pageSize.height}
+              size="fixed"
+              minWidth={pageSize.width}
+              maxWidth={pageSize.width}
+              minHeight={pageSize.height}
+              maxHeight={pageSize.height}
+              showCover={true}
+              usePortrait={isMobile}
+              startPage={0}
+              drawShadow={true}
+              maxShadowOpacity={0.5}
+              flippingTime={800}
+              mobileScrollSupport={true}
+              onFlip={onFlip}
+              className="shadow-xl"
+            >
+              {Array.from({ length: numPages }, (_, index) => (
+                <FlipPage
+                  key={index}
+                  pageNumber={index + 1}
+                  width={pageSize.width}
+                  height={pageSize.height}
+                  isCover={index === 0}
+                  isMobile={isMobile}
+                />
+              ))}
+            </HTMLFlipBook>
+          </div>
         )}
       </Document>
 
