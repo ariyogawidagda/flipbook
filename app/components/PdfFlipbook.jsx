@@ -22,55 +22,56 @@ pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/b
 
 const FlipPage = forwardRef(
   ({ pageNumber, width, height, isCover, isMobile }, ref) => {
-  const isLeftPage = pageNumber % 2 === 0;
+    const isLeftPage = pageNumber % 2 === 0;
 
-  return (
-    <div
-      ref={ref}
-      data-density={isCover ? "hard" : "soft"}
-      className="bg-white overflow-hidden relative"
-      style={{
-        width,
-        height,
-      }}
-    >
-      <div className="page-content relative h-full w-full">
-        <Page
-          pageNumber={pageNumber}
-          width={width}
-          height={height}
-          renderAnnotationLayer={false}
-          renderTextLayer={false}
-          loading={
-            <div className="flex items-center justify-center w-full h-full">
-              <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-            </div>
-          }
-        />
+    return (
+      <div
+        ref={ref}
+        data-density={isCover ? "hard" : "soft"}
+        className="bg-white overflow-hidden relative"
+        style={{
+          width,
+          height,
+        }}
+      >
+        <div className="page-content relative h-full w-full">
+          <Page
+            pageNumber={pageNumber}
+            width={width}
+            height={height}
+            renderAnnotationLayer={false}
+            renderTextLayer={false}
+            loading={
+              <div className="flex items-center justify-center w-full h-full">
+                <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+              </div>
+            }
+          />
 
-        {/* Realistic Spine Effect (Divider only in the middle) */}
-        {!isMobile && (
-          <>
-            {/* Spine Shadow Gradient */}
-            <div
-              className={`absolute top-0 bottom-0 w-16 pointer-events-none z-10
+          {/* Realistic Spine Effect (Divider only in the middle) */}
+          {!isMobile && (
+            <>
+              {/* Spine Shadow Gradient */}
+              <div
+                className={`absolute top-0 bottom-0 w-16 pointer-events-none z-10
                 ${
                   isLeftPage
                     ? "right-0 bg-gradient-to-l from-black/15 to-transparent"
                     : "left-0 bg-gradient-to-r from-black/15 to-transparent"
                 }`}
-            />
-            {/* Spine Crease Line */}
-            <div
-              className={`absolute top-0 bottom-0 w-[1px] pointer-events-none z-20 bg-black/10
+              />
+              {/* Spine Crease Line */}
+              <div
+                className={`absolute top-0 bottom-0 w-[1px] pointer-events-none z-20 bg-black/10
                 ${isLeftPage ? "right-0" : "left-0"}`}
-            />
-          </>
-        )}
+              />
+            </>
+          )}
+        </div>
       </div>
-    </div>
-  );
-});
+    );
+  },
+);
 
 FlipPage.displayName = "FlipPage";
 
@@ -228,7 +229,7 @@ export default function PdfFlipbook({ pdfUrl }) {
               flippingTime={800}
               mobileScrollSupport={true}
               onFlip={onFlip}
-              className="shadow-xl"
+              className=""
             >
               {Array.from({ length: numPages }, (_, index) => (
                 <FlipPage
