@@ -53,7 +53,7 @@ const FlipPage = forwardRef(
             <>
               {/* Spine Shadow Gradient */}
               <div
-                className={`absolute top-0 bottom-0 w-16 pointer-events-none z-10
+                className={`absolute top-0 bottom-0 w-10 pointer-events-none z-10
                 ${
                   isLeftPage
                     ? "right-0 bg-gradient-to-l from-black/15 to-transparent"
@@ -118,7 +118,7 @@ export default function PdfFlipbook({ pdfUrl }) {
       setIsMobile(mobile);
 
       const aspectRatio = 1.414;
-      const maxHeight = window.innerHeight * 0.75;
+      const maxHeight = window.innerHeight * 0.85;
 
       let pageWidth;
       let pageHeight;
@@ -127,8 +127,8 @@ export default function PdfFlipbook({ pdfUrl }) {
         pageWidth = containerWidth - 32;
         pageHeight = pageWidth * aspectRatio;
 
-        if (pageHeight > maxHeight) {
-          pageHeight = maxHeight;
+        if (pageHeight > window.innerHeight * 1) {
+          pageHeight = window.innerHeight * 1;
           pageWidth = pageHeight / aspectRatio;
         }
       } else {
@@ -248,12 +248,12 @@ export default function PdfFlipbook({ pdfUrl }) {
 
       {/* Navigation */}
       {!loading && (
-        <div className="flex items-center gap-4 mt-6">
+        <div className="flex items-center gap-4 mt-6 relative z-10">
           <button
             onClick={prevPage}
             className="p-3 bg-white shadow rounded-full hover:bg-gray-100"
           >
-            <ChevronLeft />
+            <ChevronLeft className="text-black" />
           </button>
 
           <span className="text-sm font-medium">
@@ -264,7 +264,7 @@ export default function PdfFlipbook({ pdfUrl }) {
             onClick={nextPage}
             className="p-3 bg-white shadow rounded-full hover:bg-gray-100"
           >
-            <ChevronRight />
+            <ChevronRight className="text-black" />
           </button>
         </div>
       )}
