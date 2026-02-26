@@ -12,7 +12,6 @@ import { Document, Page, pdfjs } from "react-pdf";
 import HTMLFlipBook from "react-pageflip";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 
-// WAJIB: setup worker
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 /* -------------------------------------------------------------------------- */
@@ -28,10 +27,7 @@ const FlipPage = forwardRef(
         ref={ref}
         data-density={isCover ? "hard" : "soft"}
         className="bg-white overflow-hidden relative"
-        style={{
-          width,
-          height,
-        }}
+        style={{ width, height }}
       >
         <div className="page-content relative h-full w-full">
           <Page
@@ -40,17 +36,13 @@ const FlipPage = forwardRef(
             height={height}
             renderAnnotationLayer={false}
             renderTextLayer={false}
-            loading={
-              <div className="flex items-center justify-center w-full h-full">
-                <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-              </div>
-            }
+            loading={null}
+            noData={null}
+            error={null}
           />
 
-          {/* Spine effect */}
           {!isMobile && (
             <>
-              {/* Shadow */}
               <div
                 className={`absolute top-0 bottom-0 w-10 pointer-events-none z-10 ${
                   isLeftPage
@@ -58,8 +50,6 @@ const FlipPage = forwardRef(
                     : "left-0 bg-gradient-to-r from-black/15 to-transparent"
                 }`}
               />
-
-              {/* Crease line */}
               <div
                 className={`absolute top-0 bottom-0 w-[1px] pointer-events-none z-20 bg-black/10 ${
                   isLeftPage ? "right-0" : "left-0"
@@ -86,13 +76,24 @@ export default function PdfFlipbook({ pdfUrl }) {
   const [isMobile, setIsMobile] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  // ✨ tambahan untuk fade in
+  const [visible, setVisible] = useState(false);
+
   const containerRef = useRef(null);
   const bookRef = useRef(null);
 
-  /* Load PDF */
+  /* Load PDF + Delay */
   const onDocumentLoadSuccess = ({ numPages }) => {
     setNumPages(numPages);
-    setLoading(false);
+
+    setTimeout(() => {
+      setLoading(false);
+
+      // kecil delay biar mount dulu sebelum fade
+      setTimeout(() => {
+        setVisible(true);
+      }, 100);
+    }, 2000);
   };
 
   /* Responsive size */
@@ -138,18 +139,14 @@ export default function PdfFlipbook({ pdfUrl }) {
     };
 
     updateSize();
-
     window.addEventListener("resize", updateSize);
-
     return () => window.removeEventListener("resize", updateSize);
   }, []);
 
-  /* Flip event */
   const onFlip = useCallback((e) => {
     setCurrentPage(e.data);
   }, []);
 
-  /* Navigation */
   const nextPage = () => {
     bookRef.current?.pageFlip()?.flipNext();
   };
@@ -158,26 +155,33 @@ export default function PdfFlipbook({ pdfUrl }) {
     bookRef.current?.pageFlip()?.flipPrev();
   };
 
-  /* Render */
   return (
     <div
       ref={containerRef}
-      className="w-full flex flex-col items-center justify-center py-10"
+      className="relative w-full flex flex-col items-center justify-center py-10"
     >
-      {/* Loading */}
-      {loading && (
-        <div className="flex flex-col items-center mb-4">
-          <Loader2 className="w-10 h-10 animate-spin text-blue-600" />
-          <span className="text-sm mt-2">Loading PDF...</span>
-        </div>
-      )}
+      {/* FADE LOADER */}
+      <div
+        className={`absolute inset-0 flex flex-col items-center justify-center z-50 transition-opacity duration-500 ${
+          loading ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+      >
+        <Loader2 className="h-12 w-12 animate-spin !text-[#5e3c4e]" />
+        <span className="text-sm mt-2 tracking-wide">
+          Preparing your exclusive experience...
+        </span>
+      </div>
 
-      {/* Document */}
-      <Document file={pdfUrl} onLoadSuccess={onDocumentLoadSuccess}>
-        {pageSize.width > 0 && numPages > 0 && (
+      <Document
+        file={pdfUrl}
+        onLoadSuccess={onDocumentLoadSuccess}
+        loading={null}
+      >
+        {pageSize.width > 0 && numPages > 0 && !loading && (
           <div
-            className="transition-transform duration-500 ease-in-out"
+            className="transition-all duration-700 ease-in-out"
             style={{
+              opacity: visible ? 1 : 0,
               transform:
                 !isMobile && currentPage === 0
                   ? `translateX(-${pageSize.width / 2}px)`
@@ -218,7 +222,6 @@ export default function PdfFlipbook({ pdfUrl }) {
         )}
       </Document>
 
-      {/* Navigation */}
       {!loading && (
         <div className="flex items-center gap-4 mt-6 relative z-10">
           <button
@@ -241,7 +244,6 @@ export default function PdfFlipbook({ pdfUrl }) {
         </div>
       )}
 
-      {/* Perspective fix */}
       <style jsx global>{`
         .stf__parent {
           perspective: 2000px;
