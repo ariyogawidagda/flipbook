@@ -10,7 +10,13 @@ import React, {
 
 import { Document, Page, pdfjs } from "react-pdf";
 import HTMLFlipBook from "react-pageflip";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
@@ -29,16 +35,12 @@ const FlipPage = forwardRef(
         className="bg-white overflow-hidden relative"
         style={{ width, height }}
       >
-        <div className="page-content relative h-full w-full">
+        <div className="relative h-full w-full">
           <Page
             pageNumber={pageNumber}
             width={width}
-            height={height}
             renderAnnotationLayer={false}
             renderTextLayer={false}
-            loading={null}
-            noData={null}
-            error={null}
           />
 
           {!isMobile && (
@@ -75,36 +77,25 @@ export default function PdfFlipbook({ pdfUrl }) {
   const [pageSize, setPageSize] = useState({ width: 0, height: 0 });
   const [isMobile, setIsMobile] = useState(false);
   const [loading, setLoading] = useState(true);
-
-  // ✨ tambahan untuk fade in
   const [visible, setVisible] = useState(false);
+  const [zoom, setZoom] = useState(1);
 
   const containerRef = useRef(null);
   const bookRef = useRef(null);
 
-  /* Load PDF + Delay */
   const onDocumentLoadSuccess = ({ numPages }) => {
     setNumPages(numPages);
-
     setTimeout(() => {
       setLoading(false);
-
-      // kecil delay biar mount dulu sebelum fade
-      setTimeout(() => {
-        setVisible(true);
-      }, 100);
-    }, 2000);
+      setTimeout(() => setVisible(true), 200);
+    }, 800);
   };
 
-  /* Responsive size */
   useEffect(() => {
     const updateSize = () => {
       if (!containerRef.current) return;
 
       const containerWidth = containerRef.current.getBoundingClientRect().width;
-
-      const mobile = containerWidth < 768;
-      setIsMobile(mobile);
 
       const aspectRatio = 1.414;
       const maxHeight = window.innerHeight * 0.85;
@@ -112,30 +103,29 @@ export default function PdfFlipbook({ pdfUrl }) {
       let pageWidth;
       let pageHeight;
 
+      const mobile = containerWidth < 768;
+      const tablet = containerWidth >= 768 && containerWidth <= 1024;
+
+      setIsMobile(mobile);
+
       if (mobile) {
         pageWidth = containerWidth - 32;
         pageHeight = pageWidth * aspectRatio;
-
-        if (pageHeight > window.innerHeight) {
-          pageHeight = window.innerHeight;
-          pageWidth = pageHeight / aspectRatio;
-        }
       } else {
-        const maxBookWidth = Math.min(containerWidth, 1200);
+        const maxBookWidth = tablet
+          ? Math.min(containerWidth, 900)
+          : Math.min(containerWidth, 1200);
 
         pageWidth = maxBookWidth / 2;
         pageHeight = pageWidth * aspectRatio;
-
-        if (pageHeight > maxHeight) {
-          pageHeight = maxHeight;
-          pageWidth = pageHeight / aspectRatio;
-        }
       }
 
-      setPageSize({
-        width: pageWidth,
-        height: pageHeight,
-      });
+      if (pageHeight > maxHeight) {
+        pageHeight = maxHeight;
+        pageWidth = pageHeight / aspectRatio;
+      }
+
+      setPageSize({ width: pageWidth, height: pageHeight });
     };
 
     updateSize();
@@ -155,22 +145,22 @@ export default function PdfFlipbook({ pdfUrl }) {
     bookRef.current?.pageFlip()?.flipPrev();
   };
 
+  const zoomIn = () => setZoom((prev) => Math.min(prev + 0.2, 2));
+  const zoomOut = () => setZoom((prev) => Math.max(prev - 0.2, 0.6));
+
   return (
     <div
       ref={containerRef}
-      className="relative w-full flex flex-col items-center justify-center py-10"
+      className="relative w-full flex flex-col items-center justify-center py-10 overflow-hidden min-h-screen"
     >
-      {/* FADE LOADER */}
-      <div
-        className={`absolute inset-0 flex flex-col items-center justify-center z-50 transition-opacity duration-500 ${
-          loading ? "opacity-100" : "opacity-0 pointer-events-none"
-        }`}
-      >
-        <Loader2 className="h-12 w-12 animate-spin !text-[#5e3c4e]" />
-        <span className="text-sm mt-2 tracking-wide">
-          Preparing your exclusive experience...
-        </span>
-      </div>
+      {loading && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-50">
+          <Loader2 className="h-12 w-12 animate-spin text-[#5e3c4e]" />
+          <span className="text-sm mt-2 tracking-wide">
+            Preparing your exclusive experience...
+          </span>
+        </div>
+      )}
 
       <Document
         file={pdfUrl}
@@ -179,33 +169,27 @@ export default function PdfFlipbook({ pdfUrl }) {
       >
         {pageSize.width > 0 && numPages > 0 && !loading && (
           <div
-            className="transition-all duration-700 ease-in-out"
+            className="transition-all duration-500 ease-in-out"
             style={{
               opacity: visible ? 1 : 0,
-              transform:
+              transform: `scale(${zoom}) ${
                 !isMobile && currentPage === 0
                   ? `translateX(-${pageSize.width / 2}px)`
-                  : "translateX(0)",
+                  : "translateX(0)"
+              }`,
+              transformOrigin: "center center",
             }}
           >
             <HTMLFlipBook
-              key={isMobile ? "mobile" : "desktop"}
               ref={bookRef}
               width={pageSize.width}
               height={pageSize.height}
               size="fixed"
-              minWidth={pageSize.width}
-              maxWidth={pageSize.width}
-              minHeight={pageSize.height}
-              maxHeight={pageSize.height}
-              showCover={true}
+              showCover
               usePortrait={isMobile}
-              startPage={0}
-              drawShadow={true}
-              maxShadowOpacity={0.5}
-              flippingTime={800}
-              mobileScrollSupport={true}
               onFlip={onFlip}
+              mobileScrollSupport={false}
+              useMouseEvents={false}
             >
               {Array.from({ length: numPages }, (_, index) => (
                 <FlipPage
@@ -223,12 +207,12 @@ export default function PdfFlipbook({ pdfUrl }) {
       </Document>
 
       {!loading && (
-        <div className="flex items-center gap-4 mt-6 relative z-10">
+        <div className="flex items-center gap-4 mt-6 flex-wrap justify-center relative z-50">
           <button
             onClick={prevPage}
-            className="p-3 bg-white shadow rounded-full hover:bg-gray-100"
+            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
           >
-            <ChevronLeft className="text-black" />
+            <ChevronLeft />
           </button>
 
           <span className="text-sm font-medium">
@@ -237,9 +221,23 @@ export default function PdfFlipbook({ pdfUrl }) {
 
           <button
             onClick={nextPage}
-            className="p-3 bg-white shadow rounded-full hover:bg-gray-100"
+            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
           >
-            <ChevronRight className="text-black" />
+            <ChevronRight />
+          </button>
+
+          <button
+            onClick={zoomOut}
+            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
+          >
+            <ZoomOut />
+          </button>
+
+          <button
+            onClick={zoomIn}
+            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
+          >
+            <ZoomIn />
           </button>
         </div>
       )}
