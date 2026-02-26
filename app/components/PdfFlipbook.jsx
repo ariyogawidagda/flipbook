@@ -133,9 +133,9 @@ export default function PdfFlipbook({ pdfUrl }) {
         pageWidth = pageHeight / aspectRatio;
       }
 
-      setPageSize({ 
-        width: Math.floor(pageWidth / 2) * 2, 
-        height: Math.floor(pageHeight / 2) * 2 
+      setPageSize({
+        width: Math.floor(pageWidth / 2) * 2,
+        height: Math.floor(pageHeight / 2) * 2,
       });
       setDpr(window.devicePixelRatio || 1);
     };
