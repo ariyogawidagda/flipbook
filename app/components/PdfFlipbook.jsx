@@ -7,7 +7,7 @@ import React, {
   useCallback,
   forwardRef,
 } from "react";
-
+import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import { Document, Page, pdfjs } from "react-pdf";
 import HTMLFlipBook from "react-pageflip";
 import {
@@ -25,7 +25,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/b
 /* -------------------------------------------------------------------------- */
 
 const FlipPage = forwardRef(
-  ({ pageNumber, width, height, isCover, isMobile }, ref) => {
+  ({ pageNumber, width, height, isCover, isMobile, zoom }, ref) => {
     const isLeftPage = pageNumber % 2 === 0;
 
     return (
@@ -39,6 +39,7 @@ const FlipPage = forwardRef(
           <Page
             pageNumber={pageNumber}
             width={width}
+            scale={zoom}
             renderAnnotationLayer={false}
             renderTextLayer={false}
           />
@@ -148,6 +149,8 @@ export default function PdfFlipbook({ pdfUrl }) {
   const zoomIn = () => setZoom((prev) => Math.min(prev + 0.2, 2));
   const zoomOut = () => setZoom((prev) => Math.max(prev - 0.2, 0.6));
 
+  const transformRef = useRef(null);
+
   return (
     <div
       ref={containerRef}
@@ -172,7 +175,7 @@ export default function PdfFlipbook({ pdfUrl }) {
             className="transition-all duration-500 ease-in-out"
             style={{
               opacity: visible ? 1 : 0,
-              transform: `scale(${zoom}) ${
+              transform: ` ${
                 !isMobile && currentPage === 0
                   ? `translateX(-${pageSize.width / 2}px)`
                   : "translateX(0)"
@@ -180,67 +183,93 @@ export default function PdfFlipbook({ pdfUrl }) {
               transformOrigin: "center center",
             }}
           >
-            <HTMLFlipBook
-              ref={bookRef}
-              width={pageSize.width}
-              height={pageSize.height}
-              size="fixed"
-              showCover
-              usePortrait={isMobile}
-              onFlip={onFlip}
-              mobileScrollSupport={false}
-              useMouseEvents={false}
+            <TransformWrapper
+              ref={transformRef}
+              initialScale={zoom}
+              minScale={0.6}
+              maxScale={2}
+              wheel={{ step: 0.1 }}
+              pinch={{ step: 5 }}
+              doubleClick={{ disabled: true }}
+              panning={{ velocityDisabled: true }}
             >
-              {Array.from({ length: numPages }, (_, index) => (
-                <FlipPage
-                  key={index}
-                  pageNumber={index + 1}
-                  width={pageSize.width}
-                  height={pageSize.height}
-                  isCover={index === 0}
-                  isMobile={isMobile}
-                />
-              ))}
-            </HTMLFlipBook>
+              {({ zoomIn, zoomOut, setTransform, resetTransform }) => (
+                <>
+                  <TransformComponent>
+                    <div
+                      className="transition-all duration-500 ease-in-out"
+                      style={{
+                        opacity: visible ? 1 : 0,
+                      }}
+                    >
+                      <HTMLFlipBook
+                        ref={bookRef}
+                        width={pageSize.width}
+                        height={pageSize.height}
+                        size="fixed"
+                        showCover
+                        usePortrait={isMobile}
+                        onFlip={onFlip}
+                        mobileScrollSupport={false}
+                        useMouseEvents={false}
+                      >
+                        {Array.from({ length: numPages }, (_, index) => (
+                          <FlipPage
+                            key={index}
+                            pageNumber={index + 1}
+                            width={pageSize.width}
+                            height={pageSize.height}
+                            isCover={index === 0}
+                            isMobile={isMobile}
+                            zoom={zoom}
+                          />
+                        ))}
+                      </HTMLFlipBook>
+                      <div className="flex flex-wrap items-center gap-10 mt-6  justify-end relative z-50 max-md:gap-5 ">
+                        <div className="flex items-center gap-4 ">
+                          <button
+                            onClick={() => transformRef.current?.zoomIn()}
+                            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
+                          >
+                            <ZoomIn />
+                          </button>
+
+                          <button
+                            onClick={() => transformRef.current?.zoomOut()}
+                            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
+                          >
+                            <ZoomOut />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-4 ">
+                          <button
+                            onClick={prevPage}
+                            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
+                          >
+                            <ChevronLeft />
+                          </button>
+
+                          <span className="text-sm font-medium">
+                            Page {currentPage + 1} / {numPages}
+                          </span>
+
+                          <button
+                            onClick={nextPage}
+                            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
+                          >
+                            <ChevronRight />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </TransformComponent>
+                </>
+              )}
+            </TransformWrapper>
           </div>
         )}
       </Document>
-
-      {!loading && (
-        <div className="flex items-center gap-4 mt-6 flex-wrap justify-center relative z-50">
-          <button
-            onClick={prevPage}
-            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
-          >
-            <ChevronLeft />
-          </button>
-
-          <span className="text-sm font-medium">
-            Page {currentPage + 1} / {numPages}
-          </span>
-
-          <button
-            onClick={nextPage}
-            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
-          >
-            <ChevronRight />
-          </button>
-
-          <button
-            onClick={zoomOut}
-            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
-          >
-            <ZoomOut />
-          </button>
-
-          <button
-            onClick={zoomIn}
-            className="p-3 bg-white shadow rounded-full text-[#5e3c4e]"
-          >
-            <ZoomIn />
-          </button>
-        </div>
-      )}
 
       <style jsx global>{`
         .stf__parent {
