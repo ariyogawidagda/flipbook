@@ -8,7 +8,7 @@ const PdfFlipbook = dynamic(() => import("./components/PdfFlipbook"), {
 
 export default function Home() {
   // Using a sample PDF from a public URL for demonstration
-  const samplePdf = "/experience.pdf";
+  const samplePdf = "/experience2.pdf";
 
   return (
     <main className="min-h-screen bg-slate-50  px-4 flex flex-col items-center justify-center relative">
@@ -23,6 +23,6 @@ export default function Home() {
       <section className="w-full overflow-hidden">
         <PdfFlipbook pdfUrl={samplePdf} />
       </section>
-    </main>
+ </main>
   );
 }

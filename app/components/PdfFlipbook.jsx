@@ -25,7 +25,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/b
 /* -------------------------------------------------------------------------- */
 
 const FlipPage = forwardRef(
-  ({ pageNumber, width, height, isCover, isMobile, zoom }, ref) => {
+  ({ pageNumber, width, height, isCover, isMobile, dpr }, ref) => {
     const isLeftPage = pageNumber % 2 === 0;
 
     return (
@@ -39,9 +39,10 @@ const FlipPage = forwardRef(
           <Page
             pageNumber={pageNumber}
             width={width}
-            scale={zoom}
+            scale={1.5}
             renderAnnotationLayer={false}
             renderTextLayer={false}
+            className="shadow-lg"
           />
 
           {!isMobile && (
@@ -79,7 +80,13 @@ export default function PdfFlipbook({ pdfUrl }) {
   const [isMobile, setIsMobile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [visible, setVisible] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  const [dpr, setDpr] = useState(1);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setDpr(window.devicePixelRatio || 1);
+    }
+  }, []);
 
   const containerRef = useRef(null);
   const bookRef = useRef(null);
@@ -126,7 +133,11 @@ export default function PdfFlipbook({ pdfUrl }) {
         pageWidth = pageHeight / aspectRatio;
       }
 
-      setPageSize({ width: pageWidth, height: pageHeight });
+      setPageSize({ 
+        width: Math.floor(pageWidth / 2) * 2, 
+        height: Math.floor(pageHeight / 2) * 2 
+      });
+      setDpr(window.devicePixelRatio || 1);
     };
 
     updateSize();
@@ -145,9 +156,6 @@ export default function PdfFlipbook({ pdfUrl }) {
   const prevPage = () => {
     bookRef.current?.pageFlip()?.flipPrev();
   };
-
-  const zoomIn = () => setZoom((prev) => Math.min(prev + 0.2, 2));
-  const zoomOut = () => setZoom((prev) => Math.max(prev - 0.2, 0.6));
 
   const transformRef = useRef(null);
 
@@ -177,7 +185,7 @@ export default function PdfFlipbook({ pdfUrl }) {
               opacity: visible ? 1 : 0,
               transform: ` ${
                 !isMobile && currentPage === 0
-                  ? `translateX(-${pageSize.width / 2}px)`
+                  ? `translateX(-${Math.round(pageSize.width / 2)}px)`
                   : "translateX(0)"
               }`,
               transformOrigin: "center center",
@@ -185,9 +193,9 @@ export default function PdfFlipbook({ pdfUrl }) {
           >
             <TransformWrapper
               ref={transformRef}
-              initialScale={zoom}
-              minScale={0.6}
-              maxScale={2}
+              initialScale={1}
+              minScale={1}
+              maxScale={3}
               wheel={{ step: 0.1 }}
               pinch={{ step: 5 }}
               doubleClick={{ disabled: true }}
@@ -221,7 +229,7 @@ export default function PdfFlipbook({ pdfUrl }) {
                             height={pageSize.height}
                             isCover={index === 0}
                             isMobile={isMobile}
-                            zoom={zoom}
+                            dpr={dpr}
                           />
                         ))}
                       </HTMLFlipBook>
@@ -274,6 +282,12 @@ export default function PdfFlipbook({ pdfUrl }) {
       <style jsx global>{`
         .stf__parent {
           perspective: 2000px;
+        }
+        .react-pdf__Page__canvas {
+          max-width: 100%;
+          height: auto !important;
+          -webkit-font-smoothing: antialiased;
+          transform: translateZ(0); /* Light-weight GPU hint */
         }
       `}</style>
     </div>
